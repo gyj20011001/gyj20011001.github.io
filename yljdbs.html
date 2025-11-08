@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>药理基地背诵内容查询系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", "Arial", sans-serif;
+        }
+        body {
+            background-color: #f8f9fa;
+            color: #333;
+            line-height: 1.7;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        header {
+            text-align: center;
+            margin: 30px 0;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #4299e1;
+        }
+        h1 {
+            color: #2d3748;
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        .intro {
+            color: #718096;
+            font-size: 1.1rem;
+        }
+        /* 身份选择区域 - 美化+交互优化 */
+        .role-selection {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin: 40px 0;
+        }
+        .role-card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px 20px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-top: 4px solid #4299e1;
+        }
+        .role-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+            border-top-color: #3182ce;
+        }
+        .role-card h3 {
+            color: #2d3748;
+            margin-bottom: 12px;
+            font-size: 1.2rem;
+        }
+        .role-card p {
+            color: #718096;
+            font-size: 0.95rem;
+        }
+        /* 内容展示区域 - 分级格式严格对齐原文档 */
+        .content-section {
+            background: white;
+            border-radius: 12px;
+            padding: 35px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            display: none;
+            margin-top: 20px;
+        }
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .content-header h2 {
+            color: #2d3748;
+            font-size: 1.6rem;
+            font-weight: 600;
+        }
+        .back-btn {
+            background: #4299e1;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s ease;
+            display: flex;
+            align-items: center;
+        }
+        .back-btn:hover {
+            background: #3182ce;
+        }
+        .back-btn i {
+            margin-right: 8px;
+        }
+        /* 文档内容分级样式 - 严格对应原文档层级 */
+        .document-list {
+            margin-left: 5px;
+        }
+        .document-item {
+            margin-bottom: 35px;
+        }
+        .document-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 20px;
+            padding-left: 12px;
+            border-left: 3px solid #4299e1;
+        }
+        .chapter-level {
+            margin-left: 25px;
+            margin-bottom: 15px;
+            font-size: 1.05rem;
+            color: #2d3748;
+            font-weight: 500;
+        }
+        .section-level {
+            margin-left: 50px;
+            margin-bottom: 10px;
+            font-size: 1rem;
+            color: #4a5568;
+        }
+        .content-item {
+            margin-left: 75px;
+            margin-bottom: 8px;
+            color: #4a5568;
+            font-size: 0.95rem;
+            line-height: 1.8;
+        }
+        /* 响应式调整 - 适配手机/平板 */
+        @media (max-width: 768px) {
+            .role-selection {
+                grid-template-columns: 1fr 1fr;
+            }
+            .chapter-level {
+                margin-left: 15px;
+            }
+            .section-level {
+                margin-left: 30px;
+            }
+            .content-item {
+                margin-left: 45px;
+            }
+            .content-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+        }
+        @media (max-width: 480px) {
+            .role-selection {
+                grid-template-columns: 1fr;
+            }
+            h1 {
+                font-size: 1.8rem;
+            }
+            .content-section {
+                padding: 20px;
+            }
+        }
+    </style>
+    <!-- 引入图标库优化按钮样式 -->
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>药理基地背诵内容查询系统</h1>
+            <p class="intro">按身份分类展示背诵内容，严格遵循原文档分级格式</p>
+        </header>
+
+        <!-- 身份选择区域 -->
+        <div class="role-selection" id="roleSelection">
+            <div class="role-card" data-role="伦理委员会成员">
+                <h3>伦理委员会成员</h3>
+                <p>伦理审查相关背诵内容</p>
+            </div>
+            <div class="role-card" data-role="主要研究者">
+                <h3>主要研究者</h3>
+                <p>临床试验核心职责背诵内容</p>
+            </div>
+            <div class="role-card" data-role="研究医生">
+                <h3>研究医生</h3>
+                <p>试验执行与安全相关背诵内容</p>
+            </div>
+            <div class="role-card" data-role="研究护士">
+                <h3>研究护士</h3>
+                <p>护理与标本管理背诵内容</p>
+            </div>
+            <div class="role-card" data-role="药品管理员">
+                <h3>药品管理员</h3>
+                <p>试验用药品管理背诵内容</p>
+            </div>
+            <div class="role-card" data-role="生物样本管理员">
+                <h3>生物样本管理员</h3>
+                <p>生物标本管理背诵内容</p>
+            </div>
+            <div class="role-card" data-role="档案员">
+                <h3>档案员</h3>
+                <p>试验资料归档背诵内容</p>
+            </div>
+            <div class="role-card" data-role="质控员">
+                <h3>质控员</h3>
+                <p>试验质量控制背诵内容</p>
+            </div>
+            <div class="role-card" data-role="机构＋专业组秘书">
+                <h3>机构＋专业组秘书</h3>
+                <p>试验协调与管理背诵内容</p>
+            </div>
+            <div class="role-card" data-role="设备管理员">
+                <h3>设备管理员</h3>
+                <p>试验仪器管理背诵内容</p>
+            </div>
+        </div>
+
+        <!-- 内容展示区域 -->
+        <div class="content-section" id="contentSection">
+            <div class="content-header">
+                <h2 id="contentTitle">背诵内容</h2>
+                <button class="back-btn" id="backBtn">
+                    <i class="fas fa-arrow-left"></i> 返回身份选择
+                </button>
+            </div>
+            <div class="document-list" id="contentList">
+                <!-- 内容通过JS动态加载 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 严格按原文档分级的背诵内容数据（无任何额外添加）
+        const contentData = {
+            "伦理委员会成员": [
+                {
+                    document: "《药物临床试验应知应会手册》",
+                    chapters: [
+                        {
+                            chapter: "第一部分 名词解释",
+                            content: ["P2-6"]
+                        },
+                        {
+                            chapter: "第三部分 伦理基础知识",
+                            content: ["P7-9"]
+                        },
+                        {
+                            chapter: "第五部分 现场检查常见问题汇总（P22-38）",
+                            sections: [
+                                {
+                                    section: "（二）伦理委员会",
+                                    content: ["P26-27"]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《临床试验伦理委员会制度及标准操作规程》",
+                    chapters: [
+                        {
+                            chapter: "全部内容",
+                            content: []
+                        }
+                    ]
+                }
+            ],
+            "主要研究者": [
+                {
+                    document: "《药物临床试验应知应会手册》",
+                    chapters: [
+                        {
+                            chapter: "第一部分 名词解释",
+                            content: ["P2-6"]
+                        },
+                        {
+                            chapter: "第二部分 化学药品注册分类及临床试验要求",
+                            content: ["P6-7"]
+                        },
+                        {
+                            chapter: "第三部分 伦理基础知识",
+                            content: ["P7-9"]
+                        },
+                        {
+                            chapter: "第四部分 药物临床试验流程相关内容",
+                            content: ["P9-22"]
+                        },
+                        {
+                            chapter: "第五部分 现场检查常见问题汇总",
+                            content: ["P22-38"]
+                        }
+                    ]
+                },
+                {
+                    document: "《药物临床试验运行手册》第二章",
+                    chapters: [
+                        {
+                            chapter: "第二节",
+                            sections: [
+                                {
+                                    section: "三、临床试验运行管理制度",
+                                    content: ["P26-29"]
+                                },
+                                {
+                                    section: "五、合同管理制度",
+                                    content: ["P34-37"]
+                                },
+                                {
+                                    section: "十三、临床研究协调员管理制度",
+                                    content: ["P61-63"]
+                                }
+                            ]
+                        },
+                        {
+                            chapter: "第三节",
+                            sections: [
+                                {
+                                    section: "八、研究者职责",
+                                    content: ["P86-88"]
+                                }
+                            ]
+                        },
+                        {
+                            chapter: "第四节",
+                            sections: [
+                                {
+                                    section: "一、制定标准操作规程的标准操作规程",
+                                    content: ["P95-104"]
+                                },
+                                {
+                                    section: "二、临床试验立项标准操作规程",
+                                    content: ["P105-111"]
+                                },
+                                {
+                                    section: "三、临床试验启动和培训标准操作规程",
+                                    content: ["P112-122"]
+                                },
+                                {
+                                    section: "四、受试者知情同意标准操作规程",
+                                    content: ["P123-127"]
+                                },
+                                {
+                                    section: "五、受试者招募与筛选标准操作规程",
+                                    content: ["P128-132"]
+                                },
+                                {
+                                    section: "六、源数据记录标准操作规程",
+                                    content: ["P133-136"]
+                                },
+                                {
+                                    section: "七、病例报告表填写标准操作规程",
+                                    content: ["P137-139"]
+                                },
+                                {
+                                    section: "八、紧急揭盲标准操作规程",
+                                    content: ["P140-142"]
+                                },
+                                {
+                                    section: "九、不良事件与严重不良事件处理标准操作规程",
+                                    content: ["P143-147"]
+                                },
+                                {
+                                    section: "十、严重不良事件报告标准操作规程",
+                                    content: ["P148-150"]
+                                },
+                                {
+                                    section: "十四、暂停或终止临床试验标准操作规程",
+                                    content: ["P181-183"]
+                                },
+                                {
+                                    section: "十五、临床试验结题标准操作规程",
+                                    content: ["P184-188"]
+                                },
+                                {
+                                    section: "十七、使用医院信息系统溯源标准操作规程",
+                                    content: ["P205-210"]
+                                }
+                            ]
+                        },
+                        {
+                            chapter: "第六节",
+                            sections: [
+                                {
+                                    section: "一、受试者损害应急预案",
+                                    content: ["P234-238"]
+                                },
+                                {
+                                    section: "二、突发事件应急预案",
+                                    content: ["P239-244"]
+                                }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《专业组制度与SOP》",
+                    chapters: [
+                        {
+                            chapter: "一、管理制度类",
+                            sections: [
+                                { section: "临床试验病房管理及值班制度", content: [] },
+                                { section: "受试者管理制度", content: [] },
+                                { section: "视频监控管理制度", content: [] },
+                                { section: "临床试验风险评估管理制度", content: [] },
+                                { section: "以患者为受试者的I期试验管理制度", content: [] }
+                            ]
+                        },
+                        {
+                            chapter: "三、工作程序类",
+                            content: ["全部内容"]
+                        }
+                    ]
+                }
+            ],
+            "研究医生": [
+                {
+                    document: "《药物临床试验应知应会手册》",
+                    chapters: [
+                        { chapter: "第一部分 名词解释", content: ["P2-6"] },
+                        { chapter: "第二部分 化学药品注册分类及临床试验要求", content: ["P6-7"] },
+                        { chapter: "第三部分 伦理基础知识", content: ["P7-9"] },
+                        { chapter: "第四部分 药物临床试验流程相关内容", content: ["P9-22"] },
+                        {
+                            chapter: "第五部分 现场检查常见问题汇总（P22-38）",
+                            sections: [
+                                { section: "（一）基础的问题", content: ["P22-25"] },
+                                { section: "（五）方案设计类问题（主要研究者、研究者）", content: ["P28-30"] },
+                                { section: "B.知情阶段至E.关闭中心阶段", content: ["P31-34"] },
+                                { section: "（八）试验安全类问题", content: ["P35-36"] },
+                                { section: "（十）其他问题", content: ["P37-38"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《药物临床试验运行手册》第二章",
+                    chapters: [
+                        {
+                            chapter: "第二节",
+                            sections: [
+                                { section: "三、临床试验运行管理制度", content: ["P26-29"] },
+                                { section: "十三、临床研究协调员管理制度", content: ["P61-63"] }
+                            ]
+                        },
+                        {
+                            chapter: "第三节",
+                            sections: [
+                                { section: "八、研究者职责", content: ["P86-88"] }
+                            ]
+                        },
+                        {
+                            chapter: "第四节",
+                            sections: [
+                                { section: "一、制定标准操作规程的标准操作规程", content: ["P95-104"] },
+                                { section: "三、临床试验启动和培训标准操作规程", content: ["P112-122"] },
+                                { section: "四、受试者知情同意标准操作规程", content: ["P123-127"] },
+                                { section: "五、受试者招募与筛选标准操作规程", content: ["P128-132"] },
+                                { section: "六、源数据记录标准操作规程", content: ["P133-136"] },
+                                { section: "七、病例报告表填写标准操作规程", content: ["P137-139"] },
+                                { section: "八、紧急揭盲标准操作规程", content: ["P140-142"] },
+                                { section: "九、不良事件与严重不良事件处理标准操作规程", content: ["P143-147"] },
+                                { section: "十、严重不良事件报告标准操作规程", content: ["P148-150"] },
+                                { section: "十四、暂停或终止临床试验标准操作规程", content: ["P181-183"] },
+                                { section: "十五、临床试验结题标准操作规程", content: ["P184-188"] },
+                                { section: "十七、使用医院信息系统溯源标准操作规程", content: ["P205-210"] }
+                            ]
+                        },
+                        {
+                            chapter: "第六节",
+                            sections: [
+                                { section: "一、受试者损害应急预案", content: ["P234-238"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《专业组制度与SOP》",
+                    chapters: [
+                        {
+                            chapter: "一、管理制度类",
+                            sections: [
+                                { section: "临床试验病房管理及值班制度", content: [] },
+                                { section: "受试者管理制度", content: [] },
+                                { section: "视频监控管理制度", content: [] },
+                                { section: "临床试验风险评估管理制度", content: [] }
+                            ]
+                        },
+                        { chapter: "三、工作程序类", content: ["全部内容"] }
+                    ]
+                }
+            ],
+            "研究护士": [
+                {
+                    document: "《药物临床试验应知应会手册》",
+                    chapters: [
+                        { chapter: "第一部分 名词解释", content: ["P2-6"] },
+                        {
+                            chapter: "第四部分 药物临床试验流程相关内容（P9-22）",
+                            sections: [
+                                { section: "具体题目范围", content: ["P14-15“第109题至第117题，第139题”"] }
+                            ]
+                        },
+                        {
+                            chapter: "第五部分 现场检查常见问题汇总（P22-38）",
+                            sections: [
+                                { section: "（一）基础的问题", content: ["P22-23“第1-8题”"] },
+                                { section: "（七）药品管理类问题", content: ["P34-35"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《药物临床试验运行手册》第二章",
+                    chapters: [
+                        {
+                            chapter: "第二节",
+                            sections: [
+                                { section: "临床试验运行管理制度", content: ["P26-29"] },
+                                { section: "试验用药品管理制度", content: ["P45-47"] },
+                                { section: "生物标本管理制度", content: ["P48-50"] }
+                            ]
+                        },
+                        {
+                            chapter: "第四节",
+                            sections: [
+                                { section: "一、制定标准操作规程的标准操作规程", content: ["P95-104"] },
+                                { section: "三、临床试验启动和培训标准操作规程", content: ["P112-122"] },
+                                { section: "六、源数据记录标准操作规程", content: ["P133-136"] },
+                                { section: "七、病例报告表填写标准操作规程", content: ["P137-139"] },
+                                { section: "九、不良事件与严重不良事件处理标准操作规程", content: ["P143-147"] },
+                                { section: "十、严重不良事件报告标准操作规程", content: ["P148-150"] },
+                                { section: "十一、生物标本管理标准操作规程", content: ["P151-159"] },
+                                { section: "十二、试验用药品管理标准操作规程", content: ["P160-169"] },
+                                { section: "十七、使用医院信息系统溯源标准操作规程", content: ["P205-210"] }
+                            ]
+                        },
+                        {
+                            chapter: "第六节",
+                            sections: [
+                                { section: "一、受试者损害应急预案", content: ["P234-238"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《专业组制度与SOP》",
+                    chapters: [
+                        {
+                            chapter: "一、管理制度类",
+                            sections: [
+                                { section: "临床试验病房管理及值班制度", content: [] },
+                                { section: "急救物品药品管理制度", content: [] },
+                                { section: "受试者管理制度", content: [] },
+                                { section: "视频监控管理制度", content: [] },
+                                { section: "同步时钟管理制度", content: [] },
+                                { section: "临床试验风险评估管理制度", content: [] }
+                            ]
+                        },
+                        {
+                            chapter: "二、岗位职责类",
+                            sections: [
+                                { section: "研究护士职责", content: [] }
+                            ]
+                        },
+                        { chapter: "三、工作程序类", content: ["全部内容"] }
+                    ]
+                }
+            ],
+            "药品管理员": [
+                {
+                    document: "《药物临床试验应知应会手册》",
+                    chapters: [
+                        { chapter: "第一部分 名词解释", content: ["P2-6"] },
+                        { chapter: "第二部分 化学药品注册分类及临床试验要求", content: ["P6-7"] },
+                        {
+                            chapter: "第四部分 药物临床试验流程相关内容（P9-22）",
+                            sections: [
+                                { section: "具体题目范围", content: ["P14-15“第109题至第117题，第139题”"] }
+                            ]
+                        },
+                        {
+                            chapter: "第五部分 现场检查常见问题汇总（P22-38）",
+                            sections: [
+                                { section: "（一）基础的问题", content: ["P22-23“第1-8题”"] },
+                                { section: "（七）药品管理类问题", content: ["P34-35"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《药物临床试验运行手册》第二章",
+                    chapters: [
+                        {
+                            chapter: "第二节",
+                            sections: [
+                                { section: "一、临床试验运行管理制度", content: ["P26-29"] },
+                                { section: "八、试验用药品管理制度", content: ["P45-47"] }
+                            ]
+                        },
+                        {
+                            chapter: "第三节",
+                            sections: [
+                                { section: "九、药物管理员职责", content: ["P89-91"] }
+                            ]
+                        },
+                        {
+                            chapter: "第四节",
+                            sections: [
+                                { section: "一、制定标准操作规程的标准操作规程", content: ["P95-104"] },
+                                { section: "六、源数据记录标准操作规程", content: ["P133-136"] },
+                                { section: "八、紧急揭盲标准操作规程", content: ["P140-142"] },
+                                { section: "十二、实验用药品管理标准操作规程", content: ["P170-180"] }
+                            ]
+                        },
+                        {
+                            chapter: "第六节",
+                            sections: [
+                                { section: "一、受试者损害应急预案", content: ["P234-238"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《专业组制度与SOP》",
+                    chapters: [
+                        {
+                            chapter: "一、管理制度类",
+                            sections: [
+                                { section: "急救物品药品管理制度", content: [] },
+                                { section: "受试者管理制度", content: [] },
+                                { section: "视频监控管理制度", content: [] }
+                            ]
+                        },
+                        { chapter: "三、工作程序类", content: ["全部内容"] }
+                    ]
+                }
+            ],
+            "生物样本管理员": [
+                {
+                    document: "《药物临床试验应知应会手册》",
+                    chapters: [
+                        { chapter: "第一部分 名词解释", content: ["P2-6"] },
+                        {
+                            chapter: "第四部分 药物临床试验流程相关内容（P9-22）",
+                            sections: [
+                                { section: "具体题目范围", content: ["P14-15“第109题至第117题”"] }
+                            ]
+                        },
+                        {
+                            chapter: "第五部分 现场检查常见问题汇总（P22-38）",
+                            sections: [
+                                { section: "（一）基础的问题", content: ["P22-23“第1-8题”"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《药物临床试验运行手册》第二章",
+                    chapters: [
+                        {
+                            chapter: "第二节",
+                            sections: [
+                                { section: "三、临床试验运行管理制度", content: ["P26-29"] },
+                                { section: "九、生物标本管理制度", content: ["P48-50"] }
+                            ]
+                        },
+                        {
+                            chapter: "第四节",
+                            sections: [
+                                { section: "一、制定标准操作规程的标准操作规程", content: ["P95-104"] },
+                                { section: "三、临床试验启动和培训标准操作规程", content: ["P112-122"] },
+                                { section: "六、源数据记录标准操作规程", content: ["P133-136"] },
+                                { section: "七、病例报告表填写标准操作规程", content: ["P137-139"] },
+                                { section: "九、不良事件与严重不良事件处理标准操作规程", content: ["P143-147"] },
+                                { section: "十、严重不良事件报告标准操作规程", content: ["P148-150"] },
+                                { section: "十一、生物标本管理标准操作规程", content: ["P151-159"] },
+                                { section: "十七、使用医院信息系统溯源标准操作规程", content: ["P205-210"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《专业组制度与SOP》",
+                    chapters: [
+                        {
+                            chapter: "一、管理制度类",
+                            sections: [
+                                { section: "临床试验病房管理及值班制度", content: [] },
+                                { section: "受试者管理制度", content: [] },
+                                { section: "视频监控管理制度", content: [] },
+                                { section: "临床试验风险评估管理制度", content: [] }
+                            ]
+                        },
+                        {
+                            chapter: "二、岗位职责类",
+                            sections: [
+                                { section: "生物样本管理员职责", content: [] }
+                            ]
+                        },
+                        { chapter: "三、工作程序类", content: ["全部内容"] }
+                    ]
+                }
+            ],
+            "档案员": [
+                {
+                    document: "《药物临床试验应知应会手册》",
+                    chapters: [
+                        { chapter: "第一部分 名词解释", content: ["P2-6"] },
+                        {
+                            chapter: "第四部分 药物临床试验流程相关内容（P9-22）",
+                            sections: [
+                                { section: "具体题目范围", content: ["P14-15“第109题至第117题”"] }
+                            ]
+                        },
+                        {
+                            chapter: "第五部分 现场检查常见问题汇总（P22-38）",
+                            sections: [
+                                { section: "（一）基础的问题", content: ["P22-23“第1-8题”"] },
+                                { section: "具体题目范围", content: ["P32-33“第125-129题”"] },
+                                { section: "具体题目范围", content: ["P37“第192-201题”"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《药物临床试验运行手册》第二章",
+                    chapters: [
+                        {
+                            chapter: "第二节",
+                            sections: [
+                                { section: "三、临床试验运行管理制度", content: ["P26-29"] },
+                                { section: "十二、资料档案管理制度", content: [] }
+                            ]
+                        },
+                        {
+                            chapter: "第四节",
+                            sections: [
+                                { section: "一、制定标准操作规程的标准操作规程", content: ["P95-104"] },
+                                { section: "二、临床试验立项标准操作规程", content: ["P105-111"] },
+                                { section: "三、临床试验启动和培训标准操作规程", content: ["P112-122"] },
+                                { section: "六、源数据记录标准操作规程", content: ["P133-136"] },
+                                { section: "七、病例报告表填写标准操作规程", content: ["P137-139"] },
+                                { section: "九、不良事件与严重不良事件处理标准操作规程", content: ["P143-147"] },
+                                { section: "十、严重不良事件报告标准操作规程", content: ["P148-150"] },
+                                { section: "十六、资料档案管理标准操作规程", content: ["189-204"] },
+                                { section: "十七、使用医院信息系统溯源标准操作规程", content: ["P205-210"] }
+                            ]
+                        },
+                        {
+                            chapter: "第六节",
+                            sections: [
+                                { section: "一、受试者损害应急预案", content: ["P234-238"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《专业组制度与SOP》",
+                    chapters: [
+                        {
+                            chapter: "一、管理制度类",
+                            sections: [
+                                { section: "临床试验病房管理及值班制度", content: [] },
+                                { section: "受试者管理制度", content: [] },
+                                { section: "视频监控管理制度", content: [] },
+                                { section: "临床试验风险评估管理制度", content: [] }
+                            ]
+                        },
+                        {
+                            chapter: "二、岗位职责类",
+                            sections: [
+                                { section: "专业组档案管理员职责", content: [] }
+                            ]
+                        },
+                        { chapter: "三、工作程序类", content: ["全部内容"] }
+                    ]
+                }
+            ],
+            "质控员": [
+                {
+                    document: "《药物临床试验应知应会手册》",
+                    chapters: [
+                        { chapter: "第一部分 名词解释", content: ["P2-6"] },
+                        { chapter: "第二部分 化学药品注册分类及临床试验要求", content: ["P6-7"] },
+                        { chapter: "第三部分 伦理基础知识", content: ["P7-9"] },
+                        { chapter: "第四部分 药物临床试验流程相关内容", content: ["P9-22"] },
+                        {
+                            chapter: "第五部分 现场检查常见问题汇总（P22-38）",
+                            sections: [
+                                { section: "（一）基础的问题", content: ["P22-25"] },
+                                { section: "（四）质控类问题", content: ["P27-28"] },
+                                { section: "具体范围", content: ["P31-38"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《药物临床试验运行手册》第二章",
+                    chapters: [
+                        {
+                            chapter: "第二节",
+                            sections: [
+                                { section: "三、临床试验运行管理制度", content: ["P26-29"] },
+                                { section: "八、实验用药品管理制度", content: ["P45-47"] },
+                                { section: "九、生物标本管理制度", content: ["P48-50"] },
+                                { section: "十一、临床试验机构质量管理制度", content: ["P54-57"] },
+                                { section: "十二、资料档案管理制度", content: ["P58-60"] }
+                            ]
+                        },
+                        {
+                            chapter: "第四节",
+                            sections: [
+                                { section: "一、制定标准操作规程的标准操作规程", content: ["P95-104"] },
+                                { section: "四、受试者知情同意标准操作规程", content: ["P123-127"] },
+                                { section: "五、受试者招募与筛选标准操作规程", content: ["P128-132"] },
+                                { section: "六、源数据记录标准操作规程", content: ["P133-136"] },
+                                { section: "七、病例报告表填写标准操作规程", content: ["P137-139"] },
+                                { section: "八、紧急揭盲标准操作规程", content: ["P140-142"] },
+                                { section: "九、不良事件与严重不良事件处理标准操作规程", content: ["P143-147"] },
+                                { section: "十、严重不良事件报告标准操作规程", content: ["P148-150"] },
+                                { section: "十一、生物标本管理标准操作规程", content: ["P151-159"] },
+                                { section: "十二、试验用药品管理标准操作规程", content: ["P160-169"] },
+                                { section: "十三、临床试验机构质量管理标准操作规程", content: ["P170-180"] },
+                                { section: "十五、临床试验结题标准操作规程", content: ["P184-188"] },
+                                { section: "十七、使用医院信息系统溯源标准操作规程", content: ["P205-210"] }
+                            ]
+                        },
+                        {
+                            chapter: "第六节",
+                            sections: [
+                                { section: "一、受试者损害应急预案", content: ["P234-238"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《专业组制度与SOP》",
+                    chapters: [
+                        {
+                            chapter: "一、管理制度类",
+                            sections: [
+                                { section: "临床试验病房管理及值班制度", content: [] },
+                                { section: "受试者管理制度", content: [] },
+                                { section: "视频监控管理制度", content: [] },
+                                { section: "同步时钟管理制度", content: [] }
+                            ]
+                        },
+                        {
+                            chapter: "二、岗位职责类",
+                            sections: [
+                                { section: "专业组质量管理员职责", content: [] }
+                            ]
+                        },
+                        { chapter: "三、工作程序类", content: ["全部内容"] }
+                    ]
+                }
+            ],
+            "机构＋专业组秘书": [
+                {
+                    document: "《药物临床试验应知应会手册》",
+                    chapters: [
+                        { chapter: "第一部分 名词解释", content: ["P2-6"] },
+                        { chapter: "第二部分 化学药品注册分类及临床试验要求", content: ["P6-7"] },
+                        { chapter: "第三部分 伦理基础知识", content: ["P7-9"] },
+                        { chapter: "第四部分 药物临床试验流程相关内容", content: ["P9-22"] },
+                        {
+                            chapter: "第五部分 现场检查常见问题汇总（P22-38）",
+                            sections: [
+                                { section: "具体题目范围", content: ["P22-26“第1题至第39题”"] },
+                                { section: "A.启动阶段至E.关闭中心阶段", content: ["P30-34"] },
+                                { section: "（八）试验安全类问题", content: ["P35-36"] },
+                                { section: "（十）其他问题", content: ["P37-38"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《药物临床试验运行手册》第二章",
+                    chapters: [
+                        {
+                            chapter: "第二节",
+                            sections: [
+                                { section: "一、临床试验机构备案制度", content: ["P19-22"] },
+                                { section: "二、机构办公室工作管理制度", content: ["P23-25"] },
+                                { section: "三、临床试验运行管理制度", content: ["P26-29"] },
+                                { section: "四、人类遗传资源管理制度", content: ["P30-33"] },
+                                { section: "五、合同管理制度", content: ["P34-37"] },
+                                { section: "六、经费管理制度", content: ["P38-41"] },
+                                { section: "七、人员培训制度", content: ["P42-44"] },
+                                { section: "十三、临床研究协调员管理制度", content: ["P61-63"] }
+                            ]
+                        },
+                        {
+                            chapter: "第四节",
+                            sections: [
+                                { section: "一、制定标准操作规程的标准操作规程", content: ["P95-104"] },
+                                { section: "二、临床试验立项标准操作规程", content: ["P105-111"] },
+                                { section: "三、临床试验启动和培训标准操作规程", content: ["P112-122"] },
+                                { section: "四、受试者知情同意标准操作规程", content: ["P123-127"] },
+                                { section: "五、受试者招募与筛选标准操作规程", content: ["P128-132"] },
+                                { section: "六、源数据记录标准操作规程", content: ["P133-136"] },
+                                { section: "七、病例报告表填写标准操作规程", content: ["P137-139"] },
+                                { section: "八、紧急揭盲标准操作规程", content: ["P140-142"] },
+                                { section: "九、不良事件与严重不良事件处理标准操作规程", content: ["P143-147"] },
+                                { section: "十、严重不良事件报告标准操作规程", content: ["P148-150"] },
+                                { section: "十四、暂停或终止临床试验标准操作规程", content: ["P181-183"] },
+                                { section: "十五、临床试验结题标准操作规程", content: ["P184-188"] },
+                                { section: "十七、使用医院信息系统溯源标准操作规程", content: ["P205-210"] }
+                            ]
+                        },
+                        {
+                            chapter: "第六节",
+                            sections: [
+                                { section: "一、受试者损害应急预案", content: ["P234-238"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《专业组制度与SOP》",
+                    chapters: [
+                        {
+                            chapter: "一、管理制度类",
+                            sections: [
+                                { section: "临床试验病房管理及值班制度", content: [] },
+                                { section: "受试者管理制度", content: [] },
+                                { section: "视频监控管理制度", content: [] },
+                                { section: "门禁管理制度", content: [] },
+                                { section: "同步时钟管理制度", content: [] },
+                                { section: "临床试验风险评估管理制度", content: [] },
+                                { section: "以患者为受试者的I期试验管理制度", content: [] }
+                            ]
+                        },
+                        {
+                            chapter: "二、岗位职责类",
+                            sections: [
+                                { section: "专业组秘书职责", content: [] }
+                            ]
+                        },
+                        { chapter: "三、工作程序类", content: ["全部内容"] }
+                    ]
+                }
+            ],
+            "设备管理员": [
+                {
+                    document: "《药物临床试验应知应会手册》",
+                    chapters: [
+                        { chapter: "第一部分 名词解释", content: ["P2-6"] },
+                        {
+                            chapter: "第四部分 药物临床试验流程相关内容（P9-22）",
+                            sections: [
+                                { section: "具体题目范围", content: ["P14-15“第109题至第117题”"] }
+                            ]
+                        },
+                        {
+                            chapter: "第五部分 现场检查常见问题汇总（P22-38）",
+                            sections: [
+                                { section: "（一）基础的问题", content: ["P22-23“第1-8题”"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《药物临床试验运行手册》第二章",
+                    chapters: [
+                        {
+                            chapter: "第二节",
+                            sections: [
+                                { section: "三、临床试验运行管理制度", content: ["P26-29"] },
+                                { section: "十、仪器设备管理制度", content: ["P51-53"] }
+                            ]
+                        },
+                        {
+                            chapter: "第四节",
+                            sections: [
+                                { section: "一、制定标准操作规程的标准操作规程", content: ["P95-104"] },
+                                { section: "三、临床试验启动和培训标准操作规程", content: ["P112-122"] },
+                                { section: "六、源数据记录标准操作规程", content: ["P133-136"] },
+                                { section: "七、病例报告表填写标准操作规程", content: ["P137-139"] },
+                                { section: "九、不良事件与严重不良事件处理标准操作规程", content: ["P143-147"] },
+                                { section: "十、严重不良事件报告标准操作规程", content: ["P148-150"] },
+                                { section: "十五、临床试验结题标准操作规程", content: ["P184-188"] },
+                                { section: "十七、使用医院信息系统溯源标准操作规程", content: ["P205-210"] },
+                                { section: "十八、仪器设备使用、维护、保养、校验标准操作规程", content: ["P211-218"] }
+                            ]
+                        },
+                        {
+                            chapter: "第六节",
+                            sections: [
+                                { section: "一、受试者损害应急预案", content: ["P234-238"] }
+                            ]
+                        }
+                    ]
+                },
+                {
+                    document: "《专业组制度与SOP目录》",
+                    chapters: [
+                        {
+                            chapter: "一、管理制度类",
+                            sections: [
+                                { section: "临床试验病房管理及值班制度", content: [] },
+                                { section: "受试者管理制度", content: [] },
+                                { section: "视频监控管理制度", content: [] },
+                                { section: "门禁管理制度", content: [] },
+                                { section: "同步时钟管理制度", content: [] },
+                                { section: "临床试验风险评估管理制度", content: [] }
+                            ]
+                        },
+                        {
+                            chapter: "二、岗位职责类",
+                            sections: [
+                                { section: "专业组仪器设备管理员职责", content: [] }
+                            ]
+                        },
+                        { chapter: "三、工作程序类", content: ["全部内容"] }
+                    ]
+                }
+            ]
+        };
+
+        // DOM元素获取
+        const roleSelection = document.getElementById('roleSelection');
+        const contentSection = document.getElementById('contentSection');
+        const contentTitle = document.getElementById('contentTitle');
+        const contentList = document.getElementById('contentList');
+        const backBtn = document.getElementById('backBtn');
+
+        // 身份卡片点击事件（修复点击无响应问题）
+        roleSelection.addEventListener('click', (e) => {
+            const roleCard = e.target.closest('.role-card');
+            if (!roleCard) return;
+            
+            const role = roleCard.dataset.role;
+            const content = contentData[role];
+            
+            // 渲染对应内容
+            renderContent(role, content);
+            
+            // 切换显示状态
+            roleSelection.style.display = 'none';
+            contentSection.style.display = 'block';
+            
+            // 手机端滚动到顶部
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // 返回按钮点击事件
+        backBtn.addEventListener('click', () => {
+            contentSection.style.display = 'none';
+            roleSelection.style.display = 'grid';
+        });
+
+        // 严格按原文档分级渲染内容
+        function renderContent(role, content) {
+            contentTitle.textContent = `${role} 背诵内容`;
+            contentList.innerHTML = '';
+            
+            // 遍历每个文档
+            content.forEach(doc => {
+                const docDiv = document.createElement('div');
+                docDiv.className = 'document-item';
+                
+                // 文档标题
+                const docTitle = document.createElement('div');
+                docTitle.className = 'document-title';
+                docTitle.textContent = doc.document;
+                docDiv.appendChild(docTitle);
+                
+                // 遍历章节
+                doc.chapters.forEach(chapter => {
+                    const chapterDiv = document.createElement('div');
+                    chapterDiv.className = 'chapter-level';
+                    chapterDiv.textContent = chapter.chapter;
+                    docDiv.appendChild(chapterDiv);
+                    
+                    // 章节直接包含内容（无小节）
+                    if (chapter.content && chapter.content.length > 0) {
+                        chapter.content.forEach(item => {
+                            const contentItem = document.createElement('div');
+                            contentItem.className = 'content-item';
+                            contentItem.textContent = item;
+                            docDiv.appendChild(contentItem);
+                        });
+                    }
+                    
+                    // 章节包含小节
+                    if (chapter.sections) {
+                        chapter.sections.forEach(section => {
+                            const sectionDiv = document.createElement('div');
+                            sectionDiv.className = 'section-level';
+                            sectionDiv.textContent = section.section;
+                            docDiv.appendChild(sectionDiv);
+                            
+                            // 小节内容
+                            if (section.content && section.content.length > 0) {
+                                section.content.forEach(item => {
+                                    const contentItem = document.createElement('div');
+                                    contentItem.className = 'content-item';
+                                    contentItem.textContent = item;
+                                    docDiv.appendChild(contentItem);
+                                });
+                            }
+                        });
+                    }
+                });
+                
+                contentList.appendChild(docDiv);
+            });
+        }
+
+        // 页面加载完成后检查URL参数（支持直接访问特定角色）
+        window.addEventListener('load', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const role = urlParams.get('role');
+            if (role && contentData[role]) {
+                renderContent(role, contentData[role]);
+                roleSelection.style.display = 'none';
+                contentSection.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
